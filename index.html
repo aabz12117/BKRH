@@ -10,9 +10,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&family=Tajawal:wght@400;700&display=swap"
         rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 
 <body>
+    <div class="bg-blob" style="top: -10%; right: -10%;"></div>
+    <div class="bg-blob" style="bottom: -10%; left: -10%; animation-delay: -5s;"></div>
+
     <div id="app">
         <!-- Start Screen -->
         <section id="start-screen" class="screen active">
@@ -93,14 +97,22 @@
     <!-- Confirmation Modal for End Outing -->
     <div id="confirm-modal" class="modal">
         <div class="modal-content glass">
-            <div class="modal-icon">⚠️</div>
-            <h3>إنهاء الطلعة؟</h3>
-            <p>هل أنت متأكد؟ سيتم مسح جميع الأسماء والبيانات نهائياً.</p>
-            <div class="modal-actions">
-                <button onclick="confirmEndOuting()" class="danger-btn">نعم، إنهِ الطلعة</button>
-                <button onclick="hideModal('confirm-modal')" class="secondary-btn">إلغاء</button>
+            <div class="modal-icon">🏁</div>
+            <h3>إنهاء الطلعة</h3>
+            <p>كيف حاب تنهي الطلعة؟ تقدر تحمل تقرير كامل للذكرى أو تنهي مباشرة.</p>
+            <div class="modal-actions vertical">
+                <button id="end-with-report-btn" onclick="confirmEndOuting(true)" class="primary-btn">إنهاء وتحميل
+                    التقرير 📄</button>
+                <button id="end-without-report-btn" onclick="confirmEndOuting(false)" class="danger-btn">إنهاء بدون
+                    تقرير 🏁</button>
+                <button onclick="hideModal('confirm-modal')" class="secondary-btn">تراجع</button>
             </div>
         </div>
+    </div>
+
+    <!-- Hidden Report Template -->
+    <div id="report-template" style="display: none;">
+        <!-- This will be populated by JS before generating PDF -->
     </div>
 
     <script src="app.js"></script>

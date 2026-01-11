@@ -100,15 +100,131 @@ const hideModal = (id) => {
     document.getElementById(id).classList.remove('active');
 };
 
-const confirmEndOuting = () => {
-    state = {
-        members: [],
-        leaderId: null,
-        isActive: false
-    };
-    localStorage.removeItem('talat_bukra_state');
-    hideModal('confirm-modal');
-    render();
+const confirmEndOuting = async (withReport) => {
+    const reportBtn = document.getElementById('end-with-report-btn');
+    const dangerBtn = document.getElementById('end-without-report-btn');
+    const originalReportText = reportBtn.innerText;
+
+    try {
+        if (withReport) {
+            reportBtn.innerText = 'جاري التجهيز... 📄';
+            reportBtn.disabled = true;
+            dangerBtn.disabled = true;
+            await generateReport();
+        }
+
+        state = {
+            members: [],
+            leaderId: null,
+            isActive: false
+        };
+        localStorage.removeItem('talat_bukra_state');
+        hideModal('confirm-modal');
+        render();
+    } catch (error) {
+        console.error('PDF Error:', error);
+        alert('حدث خطأ أثناء إنشاء التقرير، حاول مرة أخرى.');
+    } finally {
+        reportBtn.innerText = originalReportText;
+        reportBtn.disabled = false;
+        dangerBtn.disabled = false;
+    }
+};
+
+const generateReport = () => {
+    return new Promise((resolve, reject) => {
+        const leader = state.members.find(m => m.isLeader);
+        const totalCollected = state.members.reduce((sum, m) => sum + m.paid, 0);
+        const unpaidCount = state.members.filter(m => (m.required - m.paid) > 0).length;
+        const date = new Date().toLocaleDateString('ar-SA');
+        const filenameDate = new Date().toISOString().split('T')[0];
+
+        const reportContent = `
+            <div style="direction: rtl; font-family: 'Tajawal', sans-serif; padding: 40px; color: #1e293b; background: white;">
+                <!-- Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #6366f1; padding-bottom: 20px; margin-bottom: 30px;">
+                    <div>
+                        <h1 style="color: #6366f1; margin: 0; font-size: 32px;">تقرير الطلعة 🌴</h1>
+                        <p style="margin: 5px 0; color: #64748b;">موقع طلعة بكره - إدارة طلعات الشباب</p>
+                    </div>
+                    <div style="text-align: left;">
+                        <p style="margin: 0; font-weight: bold;">التاريخ: ${date}</p>
+                        <p style="margin: 5px 0;">الرئيس: <span style="color: #f59e0b;">${leader ? leader.name : '---'} 👑</span></p>
+                    </div>
+                </div>
+
+                <!-- Stats Summary -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+                    <div style="background: #f8fafc; padding: 20px; border-radius: 15px; border-right: 5px solid #10b981;">
+                        <span style="display: block; color: #64748b; font-size: 14px;">إجمالي المبالغ المجموعة</span>
+                        <strong style="font-size: 24px; color: #059669;">${totalCollected.toFixed(0)} ريال</strong>
+                    </div>
+                    <div style="background: #f8fafc; padding: 20px; border-radius: 15px; border-right: 5px solid #ef4444;">
+                        <span style="display: block; color: #64748b; font-size: 14px;">أعضاء لم يكملوا الدفع</span>
+                        <strong style="font-size: 24px; color: #dc2626;">${unpaidCount}</strong>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 40px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                    <thead>
+                        <tr style="background: #6366f1; color: white;">
+                            <th style="padding: 15px; text-align: right; border-radius: 0 10px 0 0;">العضو</th>
+                            <th style="padding: 15px; text-align: center;">المطلوب</th>
+                            <th style="padding: 15px; text-align: center;">المدفوع</th>
+                            <th style="padding: 15px; text-align: center;">المتبقي</th>
+                            <th style="padding: 15px; text-align: center;">المهام</th>
+                            <th style="padding: 15px; text-align: center; border-radius: 10px 0 0 0;">الحالة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${state.members.map((m, idx) => {
+            const remaining = m.required - m.paid;
+            const isPaid = remaining <= 0;
+            const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+            return `
+                                <tr style="background: ${rowBg}; border-bottom: 1px solid #e2e8f0;">
+                                    <td style="padding: 15px; font-weight: bold;">${m.name} ${m.isLeader ? '👑' : ''}</td>
+                                    <td style="padding: 15px; text-align: center;">${m.required}</td>
+                                    <td style="padding: 15px; text-align: center;">${m.paid}</td>
+                                    <td style="padding: 15px; text-align: center; color: ${remaining > 0 ? '#ef4444' : '#10b981'};">
+                                        ${remaining > 0 ? remaining : 'تم'}
+                                    </td>
+                                    <td style="padding: 15px; font-size: 12px; max-width: 150px;">${m.tasks}</td>
+                                    <td style="padding: 15px; text-align: center; font-size: 14px;">
+                                        ${isPaid ? '<span style="color: #10b981;">💰 دفع</span>' : '<span style="color: #ef4444;">⏳ معلق</span>'}<br>
+                                        ${m.isTaskDone ? '<span style="color: #10b981;">✅ أنجز</span>' : '<span style="color: #f59e0b;">🔨 يعمل</span>'}
+                                    </td>
+                                </tr>
+                            `;
+        }).join('')}
+                    </tbody>
+                </table>
+
+                <!-- Footer -->
+                <div style="text-align: center; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 20px; font-size: 14px;">
+                    <p>تم إنشاء هذا التقرير تلقائياً من موقع <strong>طلعة بكره</strong> - بيض الله وجوهكم! ✨</p>
+                </div>
+            </div>
+        `;
+
+        const template = document.getElementById('report-template');
+        template.innerHTML = reportContent;
+        template.style.display = 'block';
+
+        const opt = {
+            margin: 0,
+            filename: `talat-bukra-report-${filenameDate}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(template).save().then(() => {
+            template.style.display = 'none';
+            resolve();
+        }).catch(reject);
+    });
 };
 
 const toggleTaskStatus = (id) => {
