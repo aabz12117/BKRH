@@ -135,65 +135,100 @@ const generateReport = () => {
     return new Promise((resolve, reject) => {
         const leader = state.members.find(m => m.isLeader);
         const totalCollected = state.members.reduce((sum, m) => sum + m.paid, 0);
+        const totalRequired = state.members.reduce((sum, m) => sum + m.required, 0);
+        const collectionRate = totalRequired > 0 ? ((totalCollected / totalRequired) * 100).toFixed(1) : 0;
         const unpaidCount = state.members.filter(m => (m.required - m.paid) > 0).length;
+        const completedTasks = state.members.filter(m => m.isTaskDone).length;
+        const memberCount = state.members.length;
+        const qattaAmount = state.members.length > 0 ? state.members[0].required : 0;
+
         const date = new Date().toLocaleDateString('ar-SA');
         const filenameDate = new Date().toISOString().split('T')[0];
 
         const reportContent = `
-            <div style="direction: rtl; font-family: 'Tajawal', sans-serif; padding: 40px; color: #1e293b; background: white;">
-                <!-- Header -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #6366f1; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="direction: rtl; font-family: 'Tajawal', sans-serif; padding: 40px; color: #1e293b; background: white; border: 15px solid #f1f5f9;">
+                <!-- Header Section -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 4px solid #6366f1; padding-bottom: 25px; margin-bottom: 35px;">
                     <div>
-                        <h1 style="color: #6366f1; margin: 0; font-size: 32px;">تقرير الطلعة 🌴</h1>
-                        <p style="margin: 5px 0; color: #64748b;">موقع طلعة بكره - إدارة طلعات الشباب</p>
+                        <h1 style="color: #6366f1; margin: 0; font-size: 36px; letter-spacing: -1px;">تقرير طلعة بكره 🌴</h1>
+                        <p style="margin: 8px 0; color: #64748b; font-size: 16px;">ملخص شامل لإدارة الطلعة والمصاريف</p>
+                    </div>
+                    <div style="text-align: left; background: #f1f5f9; padding: 15px; border-radius: 12px;">
+                        <p style="margin: 0; font-size: 14px; color: #475569;">تاريخ الصدور</p>
+                        <p style="margin: 3px 0; font-weight: bold; font-size: 18px;">${date}</p>
+                    </div>
+                </div>
+
+                <!-- Main Info Box -->
+                <div style="background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; padding: 25px; border-radius: 20px; margin-bottom: 35px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span style="opacity: 0.9; font-size: 14px;">رئيس الطلعة المختار</span>
+                        <h2 style="margin: 5px 0 0 0; font-size: 28px;">${leader ? leader.name : '---'} 👑</h2>
                     </div>
                     <div style="text-align: left;">
-                        <p style="margin: 0; font-weight: bold;">التاريخ: ${date}</p>
-                        <p style="margin: 5px 0;">الرئيس: <span style="color: #f59e0b;">${leader ? leader.name : '---'} 👑</span></p>
+                        <span style="opacity: 0.9; font-size: 14px;">مبلغ القطة الموحد</span>
+                        <h2 style="margin: 5px 0 0 0; font-size: 28px;">${qattaAmount} ريال</h2>
                     </div>
                 </div>
 
-                <!-- Stats Summary -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
-                    <div style="background: #f8fafc; padding: 20px; border-radius: 15px; border-right: 5px solid #10b981;">
-                        <span style="display: block; color: #64748b; font-size: 14px;">إجمالي المبالغ المجموعة</span>
-                        <strong style="font-size: 24px; color: #059669;">${totalCollected.toFixed(0)} ريال</strong>
+                <!-- Detailed Statistics Grid -->
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 35px;">
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 15px; border: 1px solid #e2e8f0; text-align: center;">
+                        <span style="color: #64748b; font-size: 12px; display: block; margin-bottom: 5px;">إجمالي المطلوب</span>
+                        <strong style="font-size: 20px; color: #1e293b;">${totalRequired} ريال</strong>
                     </div>
-                    <div style="background: #f8fafc; padding: 20px; border-radius: 15px; border-right: 5px solid #ef4444;">
-                        <span style="display: block; color: #64748b; font-size: 14px;">أعضاء لم يكملوا الدفع</span>
-                        <strong style="font-size: 24px; color: #dc2626;">${unpaidCount}</strong>
+                    <div style="background: #eff6ff; padding: 15px; border-radius: 15px; border: 1px solid #bfdbfe; text-align: center;">
+                        <span style="color: #2563eb; font-size: 12px; display: block; margin-bottom: 5px;">تم تحصيل</span>
+                        <strong style="font-size: 20px; color: #1e40af;">${totalCollected} ريال</strong>
+                    </div>
+                    <div style="background: #f0fdf4; padding: 15px; border-radius: 15px; border: 1px solid #bbf7d0; text-align: center;">
+                        <span style="color: #166534; font-size: 12px; display: block; margin-bottom: 5px;">نسبة التحصيل</span>
+                        <strong style="font-size: 20px; color: #14532d;">${collectionRate}%</strong>
+                    </div>
+                    <div style="background: #fff7ed; padding: 15px; border-radius: 15px; border: 1px solid #ffedd5; text-align: center;">
+                        <span style="color: #9a3412; font-size: 12px; display: block; margin-bottom: 5px;">عدد الأعضاء</span>
+                        <strong style="font-size: 20px; color: #7c2d12;">${memberCount} شباب</strong>
                     </div>
                 </div>
 
-                <!-- Table -->
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 40px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                <!-- Table Container -->
+                <h3 style="margin-bottom: 15px; color: #1e293b; font-size: 20px;">كشف الأعضاء والمهام 📋</h3>
+                <table style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 40px; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
                     <thead>
-                        <tr style="background: #6366f1; color: white;">
-                            <th style="padding: 15px; text-align: right; border-radius: 0 10px 0 0;">العضو</th>
-                            <th style="padding: 15px; text-align: center;">المطلوب</th>
-                            <th style="padding: 15px; text-align: center;">المدفوع</th>
-                            <th style="padding: 15px; text-align: center;">المتبقي</th>
-                            <th style="padding: 15px; text-align: center;">المهام</th>
-                            <th style="padding: 15px; text-align: center; border-radius: 10px 0 0 0;">الحالة</th>
+                        <tr style="background: #f8fafc; color: #475569;">
+                            <th style="padding: 12px 15px; text-align: right; border-bottom: 2px solid #e2e8f0; font-size: 14px;">#</th>
+                            <th style="padding: 12px 15px; text-align: right; border-bottom: 2px solid #e2e8f0; font-size: 14px;">العضو</th>
+                            <th style="padding: 12px 15px; text-align: center; border-bottom: 2px solid #e2e8f0; font-size: 14px;">المدفوع</th>
+                            <th style="padding: 12px 15px; text-align: center; border-bottom: 2px solid #e2e8f0; font-size: 14px;">المتبقي</th>
+                            <th style="padding: 12px 15px; text-align: right; border-bottom: 2px solid #e2e8f0; font-size: 14px;">المهام والمسؤوليات</th>
+                            <th style="padding: 12px 15px; text-align: center; border-bottom: 2px solid #e2e8f0; font-size: 14px;">الحالة</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${state.members.map((m, idx) => {
             const remaining = m.required - m.paid;
             const isPaid = remaining <= 0;
-            const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+            const rowBg = idx % 2 === 0 ? '#ffffff' : '#f9fafb';
             return `
-                                <tr style="background: ${rowBg}; border-bottom: 1px solid #e2e8f0;">
-                                    <td style="padding: 15px; font-weight: bold;">${m.name} ${m.isLeader ? '👑' : ''}</td>
-                                    <td style="padding: 15px; text-align: center;">${m.required}</td>
-                                    <td style="padding: 15px; text-align: center;">${m.paid}</td>
-                                    <td style="padding: 15px; text-align: center; color: ${remaining > 0 ? '#ef4444' : '#10b981'};">
-                                        ${remaining > 0 ? remaining : 'تم'}
+                                <tr style="background: ${rowBg};">
+                                    <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; color: #94a3b8; font-size: 12px;">${idx + 1}</td>
+                                    <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; font-weight: bold;">
+                                        ${m.name} ${m.isLeader ? '<span style="color: #6366f1;">(الرئيس)</span>' : ''}
                                     </td>
-                                    <td style="padding: 15px; font-size: 12px; max-width: 150px;">${m.tasks}</td>
-                                    <td style="padding: 15px; text-align: center; font-size: 14px;">
-                                        ${isPaid ? '<span style="color: #10b981;">💰 دفع</span>' : '<span style="color: #ef4444;">⏳ معلق</span>'}<br>
-                                        ${m.isTaskDone ? '<span style="color: #10b981;">✅ أنجز</span>' : '<span style="color: #f59e0b;">🔨 يعمل</span>'}
+                                    <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center; font-weight: bold;">${m.paid} ريال</td>
+                                    <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center; color: ${remaining > 0 ? '#ef4444' : '#10b981'}; font-weight: bold;">
+                                        ${remaining > 0 ? remaining + ' ريال' : '✓ تم كامل'}
+                                    </td>
+                                    <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px; line-height: 1.4; color: #475569; width: 200px;">
+                                        ${m.tasks}
+                                    </td>
+                                    <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: center;">
+                                        <div style="font-size: 11px; margin-bottom: 4px; padding: 4px 8px; border-radius: 6px; background: ${isPaid ? '#dcfce7' : '#fee2e2'}; color: ${isPaid ? '#166534' : '#991b1b'}; display: inline-block;">
+                                            ${isPaid ? 'المالية: مكتملة' : 'المالية: ناقصة'}
+                                        </div>
+                                        <div style="font-size: 11px; padding: 4px 8px; border-radius: 6px; background: ${m.isTaskDone ? '#dcfce7' : '#fef3c7'}; color: ${m.isTaskDone ? '#166534' : '#92400e'}; display: inline-block;">
+                                            ${m.isTaskDone ? 'المهام: منجزة ✅' : 'المهام: جاري ⏳'}
+                                        </div>
                                     </td>
                                 </tr>
                             `;
@@ -201,9 +236,14 @@ const generateReport = () => {
                     </tbody>
                 </table>
 
-                <!-- Footer -->
-                <div style="text-align: center; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 20px; font-size: 14px;">
-                    <p>تم إنشاء هذا التقرير تلقائياً من موقع <strong>طلعة بكره</strong> - بيض الله وجوهكم! ✨</p>
+                <!-- Summary Footer -->
+                <div style="background: #f1f5f9; padding: 25px; border-radius: 15px; text-align: center;">
+                    <p style="margin: 0; color: #475569; font-size: 16px; font-weight: bold;">
+                        إجمالي المهام المنجزة: <span style="color: #6366f1;">${completedTasks} من أصل ${memberCount}</span>
+                    </p>
+                    <div style="margin-top: 20px; color: #94a3b8; font-size: 12px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                        تم توليد هذا التقرير آلياً عبر نظام **طلعة بكره**. شكراً لتعاونكم وبيض الله وجوهكم! ✨
+                    </div>
                 </div>
             </div>
         `;
